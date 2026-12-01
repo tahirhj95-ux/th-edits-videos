@@ -14,7 +14,7 @@ export const buildWords = (spec: VideoSpec): Word[] => {
     const usable = s.dur * 0.92;
     const weights = ws.map((w) => 1 + w.length / 6);
     const total = weights.reduce((a, b) => a + b, 0) || 1;
-    let c = t + 0.05;
+    let c = t === 0 ? 0 : t + 0.05; // first word on frame 0 for the hook
     ws.forEach((w, i) => {
       const d = (weights[i] / total) * usable;
       out.push({ text: w, start: c, end: c + d });
@@ -37,9 +37,16 @@ export const Story: React.FC<VideoSpec> = (spec) => {
         from += len;
         return (
           <Sequence key={i} from={start} durationInFrames={len} name={`${i + 1} ${s.kind}`}>
-            {s.kind !== "silence" ? <Background mood={s.mood} image={s.image} /> : null}
+            {!["silence", "map", "flashForward"].includes(s.kind) ? <Background mood={s.mood} image={s.image} /> : null}
             <SceneView scene={s} accent={spec.accent} />
             {i > 0 && s.kind !== "silence" ? <Flash /> : null}
+            {s.kind === "flashForward"
+              ? s.flashes.slice(1).map((_, k) => (
+                  <Sequence key={k} from={Math.floor(len / s.flashes.length) * (k + 1)}>
+                    <Audio src={staticFile("sfx/hit.wav")} volume={0.7} />
+                  </Sequence>
+                ))
+              : null}
             {s.sfx !== "none" ? (
               <Audio src={staticFile(`sfx/${s.sfx ?? (i === 0 ? "boom" : "whoosh")}.wav`)} volume={0.55} />
             ) : null}

@@ -3,6 +3,7 @@ import { AbsoluteFill, interpolate, spring, useCurrentFrame, useVideoConfig, Eas
 import { BODY, HEAD } from "./fonts";
 import { Camera } from "./Fx";
 import type { Scene } from "./types";
+import { MapScene } from "./MapScene";
 
 const Stage: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", paddingBottom: 520, paddingTop: 160 }}>
@@ -333,6 +334,39 @@ const StatGrid: React.FC<{ stats: { value: string; label: string }[]; accent: st
   </Camera>
 );
 
+/** Rapid-fire hook: equal slices, each slams in with scale punch, flash and shake */
+const FlashForward: React.FC<{ flashes: { text: string; sub?: string; color?: "accent" | "white" | "red" }[]; accent: string }> = ({
+  flashes,
+  accent,
+}) => {
+  const frame = useCurrentFrame();
+  const { durationInFrames } = useVideoConfig();
+  const per = Math.floor(durationInFrames / flashes.length);
+  const idx = Math.min(flashes.length - 1, Math.floor(frame / per));
+  const local = frame - idx * per;
+  const f = flashes[idx];
+  const color = f.color === "red" ? "#ff2a3d" : f.color === "white" ? "white" : accent;
+  const punch = interpolate(local, [0, 6], [1.45, 1.0], { extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) });
+  // no flash on the very first frame: frame 0 must be readable for the thumbnail/hook
+  const flash = idx === 0 ? 0 : interpolate(local, [0, 3], [1, 0], { extrapolateRight: "clamp" });
+  const shake = local < 8 ? (8 - local) * 3 : 0;
+  const dx = Math.sin(frame * 12.9) * shake;
+  const dy = Math.cos(frame * 7.3) * shake;
+  const size = f.text.length > 12 ? 140 : f.text.length > 7 ? 165 : 230;
+  return (
+    <AbsoluteFill style={{ background: idx % 2 ? "#0a0a0a" : "#14060a" }}>
+      <AbsoluteFill style={{ background: `radial-gradient(circle at 50% 42%, ${color}44 0%, transparent 60%)` }} />
+      <AbsoluteFill style={{ transform: `translate(${dx}px, ${dy}px) scale(${punch})` }}>
+        <Stage>
+          <div style={{ ...headStyle(size, color), maxWidth: 1000 }}>{f.text}</div>
+          {f.sub ? <div style={{ ...headStyle(80), marginTop: 24 }}>{f.sub}</div> : null}
+        </Stage>
+      </AbsoluteFill>
+      <AbsoluteFill style={{ background: "white", opacity: flash * 0.9 }} />
+    </AbsoluteFill>
+  );
+};
+
 export const SceneView: React.FC<{ scene: Scene; accent: string }> = ({ scene, accent }) => {
   switch (scene.kind) {
     case "stamp":
@@ -359,5 +393,9 @@ export const SceneView: React.FC<{ scene: Scene; accent: string }> = ({ scene, a
       return <Versus {...scene} accent={accent} />;
     case "statGrid":
       return <StatGrid {...scene} accent={accent} />;
+    case "map":
+      return <MapScene {...scene} accent={accent} />;
+    case "flashForward":
+      return <FlashForward flashes={scene.flashes} accent={accent} />;
   }
 };

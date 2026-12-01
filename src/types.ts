@@ -34,6 +34,18 @@ export type Scene = Base &
     | { kind: "breaking"; headline: string; sub?: string }
     | { kind: "versus"; left: string; right: string; leftSub?: string; rightSub?: string }
     | { kind: "statGrid"; stats: { value: string; label: string }[] }
+    | {
+        kind: "map";
+        stops: { name: string; lat: number; lon: number; note?: string }[];
+        mode?: "route" | "flight";
+        title?: string;
+        highlight?: string[];
+      }
+    | {
+        /** 2-second hook: rapid hard-cut "flashes", each a few words */
+        kind: "flashForward";
+        flashes: { text: string; sub?: string; color?: "accent" | "white" | "red" }[];
+      }
   );
 
 export type Word = { text: string; start: number; end: number };
